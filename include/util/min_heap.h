@@ -42,7 +42,7 @@ public:
 
 
 
-       std::size_t parent = (theNum- 1) / 2;
+       std::size_t parent = (theNum- 1)/ 2;
 
         if (!less_(data_[theNum],data_[parent])) {
 
@@ -76,6 +76,15 @@ T pop() {
 
     T returnVal= std::move(data_[0]);
 
+    // Handle the case where the heap contains only one element
+    if (data_.size()==1){
+
+
+    data_.pop_back();
+
+    return returnVal;
+   }
+
     data_[0] = std::move(data_.back());
     data_.pop_back();
 
@@ -84,10 +93,10 @@ T pop() {
     while (2*i+1 < data_.size()) {
 
 
-        std::size_t l = 2 * i + 1;
+        std::size_t l = 2*i +1;
 
         std::size_t low = l;
-        std::size_t r = 2 * i + 2;
+        std::size_t r = 2*i + 2;
 
         
 
@@ -107,7 +116,7 @@ T pop() {
         }
 
         std::swap(data_[i],data_[low]);
-        
+
         i = low;
     }
 
@@ -142,22 +151,47 @@ private:
 // space. Items that compare equal may come out in any order.
 template <typename T, typename Less = std::less<T>>
 std::vector<T> top_k(const std::vector<T>& items, std::size_t k, Less less = Less()) {
-    // TODO: keep a MinHeap<T, Less> of at most k items. For each item: if
-    // the heap has fewer than k items, push it; otherwise, if the heap's top
-    // is less than the item, pop the top and push the item. At the end, pop
-    // everything (low first) and return it reversed.
-    //
-    // Clues:
-    //  * k == 0: return {} BEFORE the loop (top() on an empty heap throws).
-    //  * Build the heap WITH the comparator:  MinHeap<T, Less> heap(less);
-    //    Writing  MinHeap<T, Less> heap;  fails for lambdas ("use of deleted
-    //    function ... lambda") because a lambda can't be default-constructed.
-    //  * "top is less than the item" means  less(heap.top(), item),  not
-    //    heap.top() < item.  Read less(a, b) as "a is WORSE than b": the heap
-    //    keeps the k best items with the worst of them on top.
-    //  * std::reverse (from <algorithm>) flips a vector.
-    (void)items;
-    (void)k;
-    (void)less;
-    return {};
+
+    // when empty
+    if (k == 0 ||items.empty() ) {
+
+        return {};
+
+
+    }
+
+    
+    MinHeap<T, Less> heap(less);
+
+    
+    for (const T& item : items) {
+
+        //keep adding eleements
+        if (heap.size()< k) {
+
+
+            heap.push(item);
+        }
+
+        //this case is for when the new element is larger
+        //it replaces
+        else if (less(heap.top(), item)) {
+
+            heap.pop();
+
+            heap.push(item);
+
+
+        }
+    }
+
+    std::vector<T> returnVal;
+
+    //remove elements form the heap.
+    while (!heap.empty() ) {
+        returnVal.push_back(heap.pop());
+    }
+    std::reverse(returnVal.begin() , returnVal.end() );
+
+    return returnVal;
 }
