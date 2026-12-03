@@ -1,26 +1,74 @@
 // src/memory/memory_index.cpp — YOU IMPLEMENT. Spec §4.3.
 
 #include "memory/memory_index.h"
+#include <utility>
 
 MemoryIndex::~MemoryIndex() {
     // TODO: free every node (post-order: both children before the node).
     (void)root_;
 }
-
+//id is smaller, move it to the left, if it is bigger, right.
 bool MemoryIndex::insert(MemoryRecord rec) {
-    // TODO: walk down from root_ (smaller ids left, larger right). Equal id:
-    // return false and change nothing. Otherwise attach a new Node where the
-    // walk fell off the tree, ++count_, return true.
-    // Clue: memory ids arrive as 1, 2, 3, ..., so the tree is one long right
-    // spine. A loop handles 5,000 nodes easily; so does recursion.
-    (void)rec;
-    return false;
-}
+    Node** theOne = &root_;
 
+    while (*theOne != nullptr) {
+
+
+
+        //checking ids
+        if (rec.id<(*theOne)->rec.id) {
+
+
+            theOne = &((*theOne )->left);
+        }
+        else if (rec.id>(*theOne)->rec.id) {
+
+
+            theOne=&((*theOne)->right);
+        }
+        else {
+
+            //returns false if the Id already exists
+           return false;
+
+        }
+    }
+
+    *theOne =  new Node{std::move(rec), nullptr, nullptr};
+
+    count_+ = count_+1;
+
+    return true;
+}
+//smaller ids->left, bigger -> right. 
+//cases for mathcing ones as well.
 const MemoryRecord* MemoryIndex::find(std::uint64_t id) const {
-    // TODO
-    (void)id;
+
+    const Node* theOne = root_;
+    while (theOne != nullptr) {
+
+
+        if (id <theOne->rec.id) {
+
+            theOne =theOne->left;
+
+
+        }
+        else if (id > theOne->rec.id) {
+
+            theOne=theOne->right;
+
+        }
+        else {
+
+            return &theOne->rec;
+
+        }
+    }
     return nullptr;
+
+
+
 }
 
 bool MemoryIndex::remove(std::uint64_t id) {
