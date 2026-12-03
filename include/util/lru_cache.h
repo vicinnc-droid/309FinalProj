@@ -103,25 +103,26 @@ public:
         Node* veve = tail_;
         unlink(veve); //unlink node
 
-        //key removale line
+        //key removal line
         map_.erase(veve->key);
         delete veve;
-        stats_.evictions + 1;
+        stats_.evictions +1;
     }
-    Node* n = new Node{key, std::move(value), nullptr, nullptr};
+   Node* n = new Node{key, std::move(value), nullptr, nullptr};
     map_[key] = n;
     push_front(n);
 
-    
+
 }
 
     // True if the key is cached. Does NOT change recency or stats.
     bool contains(const Key& key) const {
-        // TODO
-        // Clue: this function is const, so map_[key] does not even compile
-        // ("discards qualifiers"). Use map_.find(key) != map_.end() or
-        // map_.count(key).
+
+
+       return map_.find(key)!=map_.end();
+        
         (void)key;
+
         return false;
     }
 
