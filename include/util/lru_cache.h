@@ -47,7 +47,7 @@ public:
     auto it = map_.find(key);
     if (it ==map_.end()) { //if not found
 
-        stats_.misses + 1;
+        stats_.misses = stats_.misses+ 1;
 
 
         return nullptr;
@@ -56,7 +56,7 @@ public:
     }
 
     //cache hit
-    stats_.hits +1;
+    stats_.hits = stats_.hits +1;
 
 
 
@@ -106,7 +106,7 @@ public:
         //key removal line
         map_.erase(veve->key);
         delete veve;
-        stats_.evictions +1;
+        stats_.evictions = stats_.evictions+1;
     }
    Node* n = new Node{key, std::move(value), nullptr, nullptr};
     map_[key] = n;
@@ -128,18 +128,58 @@ public:
 
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {
-        // TODO
-        (void)key;
+
+
+    //search hash for the specified key
+    auto it = map_.find(key);
+    // look if the key already has been used
+    if (it== map_.end()) {
+
         return false;
+
+
     }
+
+
+
+
+    Node* n = it->second;
+
+    //unlink node
+    unlink(n);
+    map_.erase(it); //remove from hash
+    delete n;
+
+
+    return true;
+
+
+}
 
     // Removes every entry. Stats are kept.
     void clear() {
-        // TODO: delete every node, empty the map, reset head_/tail_.
-        // Clue: save n->next in a local BEFORE  delete n;  a loop like
-        //   for (Node* n = head_; n; n = n->next) delete n;
-        // reads n->next from freed memory.
+    Node* n = head_;
+
+    
+    while (n != nullptr) {
+
+        Node* next = n->next;
+        delete n;
+       n = next;
+
+    
     }
+
+    //clear the hash map
+    map_.clear();
+
+
+
+    tail_ = nullptr;
+    //reset the pointers for the head and tail
+    head_ = nullptr;
+    
+}
 
     std::size_t size() const noexcept { return map_.size(); }
     std::size_t capacity() const noexcept { return capacity_; }
