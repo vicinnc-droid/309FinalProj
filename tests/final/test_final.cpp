@@ -368,17 +368,17 @@ TEST(lru_eraser) {
     capy.put("t", 4);
     capy.put("o", 5);
 
-    // Remove the head
+    //remove o
     CHECK(capy.erase("o"));
     CHECK_EQ(capy.keys_mru_to_lru(),
         (std::vector<std::string>{"t", "c", "i", "v"}));
 
-    // Remove a middle node
+    //remove c
     CHECK(capy.erase("c"));
     CHECK_EQ(capy.keys_mru_to_lru(),
         (std::vector<std::string>{"t", "i", "v"}));
 
-    // Remove the tail
+    //remove v
     CHECK(capy.erase("v"));
     CHECK_EQ(capy.keys_mru_to_lru(),
         (std::vector<std::string>{"t", "i"}));
@@ -433,7 +433,7 @@ TEST(bst_dupes) {
 
     }
 
-    // A duplicate ID should be rejected
+    //when there are two oft he same IDS
     CHECK(!memI.insert(MemoryRecord{9,"duplicate"}));
 
     CHECK_EQ(memI.size(),std::size_t{5});
@@ -450,7 +450,7 @@ TEST(bst_dupes) {
 
 
 }
-
+//test number 17
 TEST(bst_height) {
     MemoryIndex orderly;
     MemoryIndex rando;
@@ -487,9 +487,41 @@ TEST(bst_height) {
     CHECK_EQ(orderly.height(), std::size_t{1000});
     
 
-    std::cout << "the height is- "<< orderly.height() << "\n";
+    std::cout << "the height is- "<<orderly.height() << "\n";
 
     std::cout << "shuffeld height - "<< rando.height() <<"\n";
+}
+//test number 18
+TEST(ctx_mesprot) {
+    std::vector<ContextItem> items{ {Role::System, 10, false}, {Role::Tool, 10, true},{Role::Tool, 10, false}, {Role::Assistant, 10, false}, {Role::User, 10, false}};
+
+    ContextPlan theeP = select_context(items, 30, 1);
+    CHECK_EQ(theeP.keep, (std::vector<std::size_t>{0, 1, 4}));
+    CHECK_EQ(theeP.total_tokens, std::size_t{30});
+    
+
+    CHECK(!theeP.over_budget);
+
+
+}
+//test numebr 19
+TEST(ctx_budget) {
+    std::vector<ContextItem> items{
+        {Role::System, 20, false},
+        {Role::Tool, 10, false},
+        {Role::Assistant, 15, true},
+        {Role::User, 10, false}};
+
+    ContextPlan p = select_context(items, 20, 1);
+
+    //try to remove message tha has bee nprotected
+    CHECK_EQ(p.keep, (std::vector<std::size_t>{0, 2, 3}));
+    CHECK_EQ(p.total_tokens, std::size_t{45});
+
+
+    CHECK(p.over_budget);
+
+
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
