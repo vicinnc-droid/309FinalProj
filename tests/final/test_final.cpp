@@ -293,7 +293,7 @@ TEST(heap_large) {
 
 //test number 12
 // test the capcity
-TEST(two_cap_limit) {
+TEST(lru_cap_limit) {
     LruCache<std::string, int> capy(0);
     capy.put("f", 1);
 
@@ -320,7 +320,7 @@ TEST(two_cap_limit) {
 }
 
 //test number 13
-TEST(lru_update_and_stats) {
+TEST(lru_stats) {
     LruCache<std::string, int> capy(2);
 
     capy.put("f", 1);
@@ -345,18 +345,151 @@ TEST(lru_update_and_stats) {
 
     CHECK_EQ(capy.stats().evictions, std::size_t{1});
     capy.clear();
-    CHECK_EQ(c.size(), std::size_t{0});
-    CHECK_EQ(c.stats().hits, std::size_t{2});
+    CHECK_EQ(capy.size(), std::size_t{0});
+    CHECK_EQ(capy.stats().hits, std::size_t{2});
 
-    CHECK_EQ(c.stats().misses, std::size_t{1});
-
-
-    CHECK_EQ(c.stats().evictions, std::size_t{1});
+    CHECK_EQ(capy.stats().misses, std::size_t{1});
 
 
+    CHECK_EQ(capy.stats().evictions, std::size_t{1});
 
 
 
+
+
+}
+//test number 14
+TEST(lru_eraser) {
+    LruCache<std::string, int> capy(5);
+
+    capy.put("v", 1);
+    capy.put("i", 2);
+    capy.put("c", 3);
+    capy.put("t", 4);
+    capy.put("o", 5);
+
+    // Remove the head
+    CHECK(capy.erase("o"));
+    CHECK_EQ(capy.keys_mru_to_lru(),
+        (std::vector<std::string>{"t", "c", "i", "v"}));
+
+    // Remove a middle node
+    CHECK(capy.erase("c"));
+    CHECK_EQ(capy.keys_mru_to_lru(),
+        (std::vector<std::string>{"t", "i", "v"}));
+
+    // Remove the tail
+    CHECK(capy.erase("v"));
+    CHECK_EQ(capy.keys_mru_to_lru(),
+        (std::vector<std::string>{"t", "i"}));
+
+    CHECK(!capy.erase("missing"));
+
+    CHECK_EQ(capy.stats().evictions, std::size_t{0});
+}
+//tset number 15
+TEST(bst_when_removing) {
+    MemoryIndex memI;
+
+    for (std::uint64_t id : {5, 9, 7, 2, 6}) {
+        REQUIRE(memI.insert(MemoryRecord{id, "test"}));
+    }
+
+    
+    CHECK(memI.remove(2));//test removing leafs
+
+    CHECK(memI.find(2)==nullptr);
+
+    
+    CHECK(memI.remove(7));//node with a child
+    CHECK(memI.find(7) == nullptr);//make sure is null
+    CHECK(memI.find(6) != nullptr);//make sure prev is not null
+    CHECK(memI.remove(5));//root removal
+
+    std::vector<std::uint64_t> ids;
+
+    memI.for_each_in_order([&](const MemoryRecord& r) {
+
+
+        ids.push_back(r.id);
+
+    });
+
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{6, 9}));
+    CHECK_EQ(memI.size(), std::size_t{2});
+
+    CHECK(!memI.remove(100));
+}
+//test number 16
+TEST(bst_dupes) {
+    MemoryIndex memI;
+    CHECK_EQ(memI.height(), std::size_t{0});
+
+
+    for (std::uint64_t id : {5, 9, 7, 2, 6}) {
+
+
+        REQUIRE(memI.insert(MemoryRecord{id, "test"}));
+
+    }
+
+    // A duplicate ID should be rejected
+    CHECK(!memI.insert(MemoryRecord{9,"duplicate"}));
+
+    CHECK_EQ(memI.size(),std::size_t{5});
+
+
+
+    CHECK_EQ(memI.height(), std::size_t{4});
+    memI.clear();
+
+   CHECK_EQ(memI.height(),std::size_t{0});
+    
+    CHECK_EQ(memI.size(), std::size_t{0});
+
+
+
+}
+
+TEST(bst_height) {
+    MemoryIndex orderly;
+    MemoryIndex rando;
+
+    std::vector<std::uint64_t> ids;
+
+    //1000 ids
+    for (std::uint64_t el = 1; el <= 1000; el++) {
+
+
+        orderly.insert(MemoryRecord{el, "test"});
+
+        ids.push_back(el);
+
+
+
+    }
+    std::mt19937 rng(42);
+
+    std::shuffle(ids.begin(), ids.end(), rng);
+
+    for (std::uint64_t id : ids) {
+
+
+        rando.insert(MemoryRecord{id,"test"});
+
+    }
+
+    CHECK_EQ(orderly.size(), std::size_t{1000});
+    CHECK(rando.height() < orderly.height());
+    CHECK_EQ(rando.size(), std::size_t{1000});
+
+
+    CHECK_EQ(orderly.height(), std::size_t{1000});
+    
+
+    std::cout << "the height is- "<< orderly.height() << "\n";
+
+    std::cout << "shuffeld height - "<< rando.height() <<"\n";
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
