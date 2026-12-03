@@ -97,26 +97,94 @@ auto theOne = requires_.find(name);
     return theOne->second;
 }
 
-bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
-                          std::string* error) const {
-    // TODO: DFS with three colors (white / gray = on the current path /
-    // black = finished). Spec §6.2 gives the exact error strings, and
-    // Appendix D traces the diamond.
-    // Clues:
-    //  * Keep a vector<string> path of the gray nodes: push_back when a node
-    //    turns gray, pop_back when it turns black. When an edge reaches a
-    //    gray node x, the cycle is the part of path from x to the end, then
-    //    x again. Check yourself with a>b, a>c, c>a: the answer is
-    //    "cycle: a -> c -> a" (b is already finished and must not appear).
-    //  * Append a node to *out when it turns BLACK (after its requirements),
-    //    never when it turns gray.
-    //  * Order of checks for each edge: missing node, then gray (cycle),
-    //    then white (visit). Black: skip, that is not a cycle.
-    //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
-    *error = "not implemented";
-    return false;
+bool DepGraph::dfs(const std::string& node,std::unordered_map<std::string, int>& color, std::vector<std::string>& path, std::vector<std::string>* out,std::string* error) const {
+
+
+
+
+    //node is now gray
+    color[node] = 1;
+
+
+    path.push_back(node);
+
+    for (const auto& req : requirements(node)) {
+
+        //checks for missign reqirements
+        if (!has_node(req) ) {
+
+            *error = "this is missing"+req+" (sateted by -  " +node+" )";
+
+
+            return false;
+        }
+
+        //checking for the cycle
+        if (color[req]==1) {
+            *error = "error:";
+
+            auto theOne = std::find(path.begin(), path.end(), req);
+
+            while (theOne != path.end()) {
+
+
+
+                *error = *error+*theOne+" -> ";
+
+                theOne = theOne+1;
+            }
+
+            *error = *error + req;
+
+
+            return false;
+        }
+
+
+        //visit every node that has not previosuly been visited
+        if (color[req] == 0) {
+
+
+             if (!dfs(req, color, path, out, error)) {
+
+
+                return false;
+
+            }
+
+
+        }
+
+
+    }
+
+    // Mark the node as finished
+    color[node] = 2;
+    path.pop_back();
+
+    // Add the node after all its requirements
+    out->push_back(node);
+
+    return true;
+}
+
+bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out, std::string* error) const {
+
+   
+    if (!has_node(root)) { //idenify beggining node
+
+        *error = "not found - "+root;
+
+
+        return false;
+    }
+
+    
+out->clear(); //make results empty
+std::unordered_map<std::string, int>color;
+std::vector<std::string> path;
+    return dfs(root, color, path,out, error);
+    
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
