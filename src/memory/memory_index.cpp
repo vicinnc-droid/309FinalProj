@@ -71,23 +71,110 @@ const MemoryRecord* MemoryIndex::find(std::uint64_t id) const {
 
 }
 
+//removes a node
+MemoryIndex::Node* MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* removed) {
+
+
+
+    if (n == nullptr) {
+
+
+        return nullptr;
+
+    }
+
+    if (id < n->rec.id) {
+
+        n->l = remove_node(n->l, id, removed);
+    }
+    else if (id > n->rec.id) {
+
+        n->r = remove_node(n->r, id, removed);
+    }
+    else {
+
+
+        *removed = true;
+        //if ther are 1 or 2 child nodes
+        if (n->l ==nullptr) {
+
+            Node* onHold = n->r;//onHold is the temperary value
+            delete n;
+
+            return onHold;
+        }
+
+        if (n->r == nullptr) {
+            Node* onHold = n->l;
+
+
+            delete n;
+            return onHold;
+
+        }
+
+        //when there are 2 child nodes
+         Node* aft = n->r;//aft is the successor
+        while (aft->l != nullptr) {
+
+
+            aft = aft->l;
+        }
+
+        n->rec = aft->rec;
+
+        n->r = remove_node(n->r, aft->rec.id,removed);
+    }
+
+
+    return n;
+
+
+
+}
+
 bool MemoryIndex::remove(std::uint64_t id) {
-    // TODO: leaf, one child, two children (use the in-order successor or
-    // predecessor). Spec Appendix C draws all three.
-    // Clue: the successor (leftmost node of the right subtree) has no left
-    // child but MAY have a right child: that child takes its place.
-    // Clue: --count_ exactly once per successful remove. Counting inside
-    // the helper AND here double-counts the two-children case.
-    // Clue: when the removed node is the root, root_ itself must change.
-    (void)id;
-    return false;
+
+
+
+    bool returnVal =false;
+
+    root_ = remove_node(root_, id, &returnVal);
+
+     if (returnVal) {
+
+         count_ = count_-1;
+     }
+
+
+    return returnVal;
+
 }
 
 std::size_t MemoryIndex::size() const noexcept { return count_; }
 
+std::size_t MemoryIndex::whatIsHeight(const Node* n) {
+
+
+
+    if (n == nullptr) {
+
+        return 0;
+    }
+
+std::size_t r = whatIsHeight(n->r);
+
+    std::size_t l = whatIsHeight(n->l);
+    
+
+    return 1+(l > r ? l : r);
+}
+
 std::size_t MemoryIndex::height() const {
-    // TODO: empty tree = 0, one node = 1, otherwise 1 + the taller child.
-    return 0;
+
+
+     return whatIsHeight(root_);
+
 }
 
 void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
