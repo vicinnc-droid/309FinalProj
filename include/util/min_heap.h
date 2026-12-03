@@ -76,7 +76,7 @@ T pop() {
 
     T returnVal= std::move(data_[0]);
 
-    // Handle the case where the heap contains only one element
+    //when the is only one element in heap
     if (data_.size()==1){
 
 

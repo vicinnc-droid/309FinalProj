@@ -156,7 +156,7 @@ public:
 
 }
 
-    // Removes every entry. Stats are kept.
+    //remove entry
     void clear() {
     Node* n = head_;
 

@@ -88,7 +88,7 @@ auto theOne = requires_.find(name);
 
     
 
-    // Return an empty vector if the node does not exist
+    //for when node is not found
     if (theOne== requires_.end()) {
 
     return kNone;
@@ -113,7 +113,7 @@ bool DepGraph::dfs(const std::string& node,std::unordered_map<std::string, int>&
         //checks for missign reqirements
         if (!has_node(req) ) {
 
-            *error = "this is missing"+req+" (sateted by -  " +node+" )";
+            *error = "missing: "+req+" (required by "+node+")";
 
 
             return false;
@@ -121,7 +121,7 @@ bool DepGraph::dfs(const std::string& node,std::unordered_map<std::string, int>&
 
         //checking for the cycle
         if (color[req]==1) {
-            *error = "error:";
+            *error = "cycle: ";
 
             auto theOne = std::find(path.begin(), path.end(), req);
 
@@ -158,14 +158,16 @@ bool DepGraph::dfs(const std::string& node,std::unordered_map<std::string, int>&
 
     }
 
-    // Mark the node as finished
+
     color[node] = 2;
     path.pop_back();
-
-    // Add the node after all its requirements
+    //add node back
     out->push_back(node);
 
+
     return true;
+
+
 }
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out, std::string* error) const {
@@ -173,30 +175,79 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
    
     if (!has_node(root)) { //idenify beggining node
 
-        *error = "not found - "+root;
+        *error = "unknown: "+root;
 
 
         return false;
     }
 
     
-out->clear(); //make results empty
+out->clear(); //make returnVals empty
 std::unordered_map<std::string, int>color;
 std::vector<std::string> path;
     return dfs(root, color, path,out, error);
-    
+
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
-    // TODO: BFS over the reversed edges.
-    // Clues:
-    //  * Mark `name` itself as seen before you start, so a cycle can't add
-    //    it to the result.
-    //  * The order is by (distance, name). Easiest: sort each BFS level
-    //    alphabetically before appending it. Sorting the whole result by
-    //    name alone loses the nearest-first order.
-    //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
-    //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+
+
+    std::vector<std::string> returnVal;
+
+    std::vector<std::string> area;
+    std::unordered_set<std::string> seen;
+    
+
+    //node is now shown as seen
+    seen.insert(name);
+
+    area.push_back(name);
+
+    while (!area.empty()) {
+
+        std::vector<std::string> next_area;
+
+            for (const auto& node : area) {
+
+            auto it = required_by_.find(node);
+
+            if (it ==required_by_.end()) {
+                continue;
+            }
+
+            //located unseen dependents
+            for (const auto& d : it->second) {
+
+
+                if (seen.find(d)==seen.end()) {
+
+                    seen.insert(d);
+
+
+                    next_area.push_back(d);
+
+                }
+
+
+            }
+
+            }
+
+        //sort
+        std::sort(next_area.begin(),next_area.end());
+
+
+
+        for (const auto& node : next_area) {
+
+           returnVal.push_back(node);
+
+        }
+
+        area = next_area;
+
+    }
+
+
+    return returnVal;
 }

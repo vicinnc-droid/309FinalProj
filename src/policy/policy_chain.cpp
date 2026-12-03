@@ -49,11 +49,7 @@ Decision PolicyChain::evaluate(const CommandRequest& req) {
 
             return theNow;
         }
-
-
-
-        // Save only the first Ask decision
-        if (theNow.kind == Decision::Kind::Ask &&returnVal.kind == Decision::Kind::Allow) {
+        if (theNow.kind ==Decision::Kind::Ask &&returnVal.kind ==Decision::Kind::Allow) {
 
             returnVal = theNow;
 
