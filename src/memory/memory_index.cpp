@@ -4,8 +4,8 @@
 #include <utility>
 
 MemoryIndex::~MemoryIndex() {
-    // TODO: free every node (post-order: both children before the node).
-    (void)root_;
+
+    clear();
 }
 //id is smaller, move it to the left, if it is bigger, right.
 bool MemoryIndex::insert(MemoryRecord rec) {
@@ -36,7 +36,7 @@ bool MemoryIndex::insert(MemoryRecord rec) {
 
     *theOne =  new Node{std::move(rec), nullptr, nullptr};
 
-    count_+ = count_+1;
+    count_ = count_+1;
 
     return true;
 }
@@ -85,27 +85,27 @@ MemoryIndex::Node* MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* rem
 
     if (id < n->rec.id) {
 
-        n->l = remove_node(n->l, id, removed);
+        n->left = remove_node(n->left, id, removed);
     }
     else if (id > n->rec.id) {
 
-        n->r = remove_node(n->r, id, removed);
+        n->right = remove_node(n->right, id, removed);
     }
     else {
 
 
         *removed = true;
         //if ther are 1 or 2 child nodes
-        if (n->l ==nullptr) {
+        if (n->left ==nullptr) {
 
-            Node* onHold = n->r;//onHold is the temperary value
+            Node* onHold = n->right;//onHold is the temperary value
             delete n;
 
             return onHold;
         }
 
-        if (n->r == nullptr) {
-            Node* onHold = n->l;
+        if (n->right == nullptr) {
+            Node* onHold = n->left;
 
 
             delete n;
@@ -114,16 +114,16 @@ MemoryIndex::Node* MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* rem
         }
 
         //when there are 2 child nodes
-         Node* aft = n->r;//aft is the successor
-        while (aft->l != nullptr) {
+         Node* aft = n->right;//aft is the successor
+        while (aft->left!= nullptr) {
 
 
-            aft = aft->l;
+            aft = aft->left;
         }
 
         n->rec = aft->rec;
 
-        n->r = remove_node(n->r, aft->rec.id,removed);
+        n->right = remove_node(n->right, aft->rec.id,removed);
     }
 
 
@@ -162,9 +162,9 @@ std::size_t MemoryIndex::whatIsHeight(const Node* n) {
         return 0;
     }
 
-std::size_t r = whatIsHeight(n->r);
+std::size_t r = whatIsHeight(n->right);
 
-    std::size_t l = whatIsHeight(n->l);
+    std::size_t l = whatIsHeight(n->left);
     
 
     return 1+(l > r ? l : r);
@@ -177,13 +177,57 @@ std::size_t MemoryIndex::height() const {
 
 }
 
-void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
-    // TODO: left subtree, then fn(node->rec), then right subtree.
-    (void)fn;
+void MemoryIndex::make_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn) {
+
+    if (n == nullptr) {
+
+
+        return;
+    }
+
+
+   make_order(n->left, fn);
+
+
+fn(n->rec);
+    make_order(n->right, fn);
+
 }
 
+void MemoryIndex::for_each_in_order(
+
+    const std::function<void(const MemoryRecord&)>& fn) const {
+
+    make_order(root_,fn);
+
+
+}
+
+//rids the node
+void MemoryIndex::rid(Node* n) {
+    if (n == nullptr) {
+        return;
+    }
+
+rid(n->right);//rid left child
+    rid(n->left);//rid right child
+
+    
+
+    delete n;
+
+}
+
+
+//deletes every node in the tree
 void MemoryIndex::clear() {
-    // TODO
-    // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
-    // the destructor frees them a second time.
+
+
+    rid(root_);
+
+    //makes tree empty
+   count_ = 0;
+    root_ = nullptr;
+
+    
 }

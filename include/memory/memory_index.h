@@ -81,10 +81,10 @@ private:
         Node*        right = nullptr;
     };
 
-    static void destroy(Node* n);
-   static void in_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn);
-    static std::size_t height_of(const Node* n);
-    
+    static void rid(Node* n);
+   static void make_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn);
+    static std::size_t whatIsHeight(const Node* n);
+
     static Node* remove_node(Node* n, std::uint64_t id, bool* removed);
 
     Node*       root_ = nullptr;
