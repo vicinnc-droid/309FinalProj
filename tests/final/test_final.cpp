@@ -26,23 +26,26 @@
 
 #include "../mini_test.h"
 #include "../test_helpers.h"
-
+#include <chrono>
 #include "memory/context_builder.h"
 #include "memory/memory_index.h"
 #include "memory/memory_store.h"
 #include "policy/policies.h"
 #include "policy/policy_chain.h"
 #include "skills/dep_graph.h"
+#include <stdexcept>
 #include "skills/skill_catalog.h"
 #include "skills/skill_index.h"
 #include "util/lru_cache.h"
 #include "util/min_heap.h"
-
+#include <iostream>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
+#include <random>
 #include <vector>
+#include <algorithm>
 
 // =========================================================================
 // Memory — 4 examples
@@ -192,5 +195,168 @@ TEST(index_ranking_and_ties) {
 // =========================================================================
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
+
+//test number 9 - testing heap when it is emoty
+TEST(heap_when_it_isempty) {
+    MinHeap<int> theHeap;
+   bool p = false;
+
+    bool onT = false;
+    
+
+    try {
+
+        theHeap.top();
+
+    }
+    catch (const std::out_of_range&) {
+
+
+        onT = true;
+    }
+
+    try {
+        theHeap.pop();
+    }
+    catch (const std::out_of_range&) {
+        p = true;
+    }
+
+    CHECK(onT);
+    CHECK(p);
+
+    CHECK(theHeap.empty());
+
+
+
+}
+//test number 10
+//edge cases
+TEST(heap_edge_cases) {
+    
+    std::vector<int> items{20, 1, 4, 16, 43};
+    CHECK(top_k(items, 0).empty());
+    CHECK_EQ(top_k(items, 10),(std::vector<int>{43, 20, 16, 4, 1}));
+
+
+    CHECK_EQ(top_k(items, 2), (std::vector<int>{43, 20}));
+
+    std::vector<int> empty;
+
+    CHECK(top_k(empty, 3).empty());
+
+
+
+}
+
+//test 11
+TEST(heap_large) {
+    std::vector<int> ele;
+
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> dist(0, 1000000);
+
+    //100,000 random numebrs
+    for (int num = 0; num < 100000; num++) {
+
+        ele.push_back(dist(rng));
+
+
+    }
+
+    auto clean = ele;
+
+    //look at perfromance
+    auto begine = std::chrono::steady_clock::now();
+    auto result = top_k(ele, 10);
+    auto end = std::chrono::steady_clock::now();
+    auto heap_time =std::chrono::duration<double, std::milli>(end-begine).count();
+    begine = std::chrono::steady_clock::now();
+
+
+
+    std::sort(clean.begin(), clean.end(), std::greater<int>());
+    end = std::chrono::steady_clock::now();
+
+
+
+    auto sort_time =std::chrono::duration<double, std::milli>(end - begine).count();
+
+    clean.resize(10);
+
+    //checks that the methods produces the same results
+    CHECK_EQ(result, clean);
+
+    std::cout << "tk time: " << heap_time << " ms\n";
+    std::cout << "the sort time was  " << sort_time << " ms\n";
+}
+
+//test number 12
+// test the capcity
+TEST(two_cap_limit) {
+    LruCache<std::string, int> capy(0);
+    capy.put("f", 1);
+
+    CHECK_EQ(capy.size(), std::size_t{0});
+    CHECK(capy.get("f")==nullptr);
+    CHECK_EQ(capy.stats().misses, std::size_t{1});
+    CHECK_EQ(capy.stats().evictions,std::size_t{0});
+
+    LruCache<std::string, int> capyO(1);
+
+    capyO.put("f", 1);
+    capyO.put("z", 2);
+
+    CHECK(!capyO.contains("f"));
+    CHECK(capyO.contains("z"));
+
+
+    CHECK_EQ(capyO.size(), std::size_t{1});
+
+
+
+    CHECK_EQ(capyO.stats().evictions, std::size_t{1});
+
+}
+
+//test number 13
+TEST(lru_update_and_stats) {
+    LruCache<std::string, int> capy(2);
+
+    capy.put("f", 1);
+    capy.put("y", 2);
+    capy.put("f", 11);
+
+    CHECK_EQ(capy.keys_mru_to_lru(),
+        (std::vector<std::string>{"f", "y"}));
+
+   CHECK_EQ(capy.stats().evictions, std::size_t{0});
+   CHECK_EQ(capy.stats().hits, std::size_t{0});
+
+    REQUIRE(capy.get("f") != nullptr);
+    CHECK_EQ(*capy.get("f"), 11);
+
+    CHECK(capy.get("missing") == nullptr);
+
+   CHECK_EQ(capy.stats().hits, std::size_t{2});
+    CHECK_EQ(capy.stats().misses, std::size_t{1});
+
+    capy.put("z", 3);
+
+    CHECK_EQ(capy.stats().evictions, std::size_t{1});
+    capy.clear();
+    CHECK_EQ(c.size(), std::size_t{0});
+    CHECK_EQ(c.stats().hits, std::size_t{2});
+
+    CHECK_EQ(c.stats().misses, std::size_t{1});
+
+
+    CHECK_EQ(c.stats().evictions, std::size_t{1});
+
+
+
+
+
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
