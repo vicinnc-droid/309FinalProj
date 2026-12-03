@@ -9,14 +9,7 @@
 //   std::unordered_map<Key, Node*>   finds a key's node in O(1)
 //   a doubly linked list of Nodes    keeps recency order:
 //        head_ = most recently used ... tail_ = least recently used
-//
-// Rules for this file:
-//   * Write the doubly linked list yourself (Node with prev/next pointers,
-//     new/delete inside this class only). Do NOT use std::list, std::deque
-//     or std::forward_list (don't even #include their headers), or a
-//     std::vector you shift around (spec §7.3).
-//   * std::unordered_map is allowed (and expected) for the key -> Node* index.
-//   * No leaks, no double frees: ASan runs on every test.
+//s
 
 #pragma once
 #include <cstddef>
@@ -49,14 +42,30 @@ public:
     //      pointer to its value (valid until the next put/erase/clear).
     // Miss: counts a miss and returns nullptr.
     const Value* get(const Key& key) {
-        // TODO
-        // Clue: look keys up with  auto it = map_.find(key);  and compare
-        // with map_.end(). Do NOT use map_[key] to look up: on a miss it
-        // INSERTS the key (with a nullptr node), size() grows, and a later
-        // put() crashes far away from the real bug.
-        (void)key;
+
+    //find the key in hash
+    auto it = map_.find(key);
+    if (it ==map_.end()) { //if not found
+
+        stats_.misses + 1;
+
+
         return nullptr;
+
+
     }
+
+    //cache hit
+    stats_.hits +1;
+
+
+
+    Node* n = it->second;
+    move_to_front(n);
+
+    
+    return &n->value;
+}
 
     // Key present: replaces its value and marks it most recently used (no
     //   eviction, no hit/miss counted).
@@ -64,15 +73,47 @@ public:
     //   (counting one eviction), then inserts the new entry as most recently
     //   used. With capacity 0, does nothing.
     void put(const Key& key, Value value) {
-        // TODO
-        // Clue (eviction): victim = tail_; unlink it; erase victim->key from
-        // the map; THEN delete victim. Reading victim->key after delete is a
-        // heap-use-after-free (ASan may show it as a SEGV inside hashtable
-        // code: look for the first stack frame in lru_cache.h).
-        // Clue: create nodes with  new Node{key, std::move(value), nullptr, nullptr}.
-        (void)key;
-        (void)value;
+
+    //forwhen capacity is 0, do nothing
+    if (capacity_ == 0) {
+
+        return;
+
+
     }
+
+    // make sure jey is not used alr
+    auto kFind =map_.find(key);
+    if (kFind != map_.end()) {
+        Node* n = kFind->second;
+
+
+        n->value = std::move(value);
+
+        
+       move_to_front(n);
+
+        return;
+
+
+    }
+
+    //for when cache i sfull
+    if (map_.size()== capacity_) {
+        Node* veve = tail_;
+        unlink(veve); //unlink node
+
+        //key removale line
+        map_.erase(veve->key);
+        delete veve;
+        stats_.evictions + 1;
+    }
+    Node* n = new Node{key, std::move(value), nullptr, nullptr};
+    map_[key] = n;
+    push_front(n);
+
+    
+}
 
     // True if the key is cached. Does NOT change recency or stats.
     bool contains(const Key& key) const {
@@ -126,6 +167,74 @@ private:
     // a next, next->prev skips n, otherwise n was tail_ and tail_ moves to
     // n->prev. Unlinking the only node leaves head_ == tail_ == nullptr.
     // Spec Appendix B lists every pointer write.
+
+    //unlink specified node
+void unlink(Node* n) {
+
+    //add the next node
+
+    if (n->prev!= nullptr) {
+
+
+        n->prev->next = n->next;
+    }
+    else {
+
+
+        //special case when there is no previouus node
+        head_ = n->next;
+    }
+
+    //next noe is not pointing to previous node
+    if (n->next!= nullptr) {
+
+
+        n->next->prev = n->prev;
+    }
+    else {
+        tail_ = n->prev;
+
+    }
+   n->next = nullptr;
+
+    n->prev = nullptr;
+
+    
+}
+
+//add a node to the front
+void push_front(Node* n) {
+
+    //head node
+    n->prev = nullptr;
+
+    n->next =head_;
+
+    if (head_ != nullptr) {
+        //changing previoud
+       head_->prev = n;
+    }
+    else { //when non existent
+        tail_ = n;
+
+    }
+    head_ = n;
+
+
+}
+//node is now at the front
+void move_to_front(Node* n) {
+    if (n ==head_) {
+
+
+        return;
+
+    }
+
+    //unink the node
+    unlink(n);
+    push_front(n); // then insert
+}
 
     std::unordered_map<Key, Node*, Hash> map_;
     Node*       head_ = nullptr;
