@@ -1,38 +1,100 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
-
+#include <unordered_set>
 #include "skills/dep_graph.h"
 
-bool DepGraph::add_node(const std::string& name) {
-    // TODO
-    (void)name;
-    return false;
+#include <algorithm>
+bool DepGraph::add_node(const std::string& found) {
+    //see if it can find it
+    if (requires_.find(found)!=requires_.end() ) {
+
+        return false;
+
+
+    }
+
+    //this node has no requirements and is empty
+    requires_[found] = {};
+
+    return true;
 }
 
-bool DepGraph::add_edge(const std::string& from, const std::string& to) {
-    // TODO
-    (void)from;
-    (void)to;
-    return false;
+bool DepGraph::add_edge(const std::string& back,const std::string& front) {
+
+
+
+
+    auto lookingAt = requires_.find(back);
+
+    //see if the first nide is there
+    if (lookingAt == requires_.end()) {
+
+        return false; //return false if so
+
+
+    }
+
+    //see if tehre is more than one edge
+    for (const auto& requirement : lookingAt->second) {
+
+
+        if (requirement ==front) {
+
+            return false; //return false if so
+        }
+        else {
+        }
+
+
+    }
+
+    //add connections to the front and back
+    lookingAt->second.push_back(front);
+
+
+    required_by_[front].push_back(back);
+
+    return true;
+
+
+
 }
 
 bool DepGraph::has_node(const std::string& name) const {
-    // TODO
-    (void)name;
-    return false;
+
+
+
+    //this sees if the node is already existing
+    if (requires_.find(name)!= requires_.end()) {
+
+
+        return true;
+
+    }
+    else {
+        return false;
+    }
+
 }
 
 std::size_t DepGraph::node_count() const noexcept {
-    // TODO
-    return 0;
+
+    return requires_.size();
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
-    // TODO: return the stored list; for an unknown name return a reference
-    // to an empty vector that outlives the call (e.g. a function-local
-    // static const).
-    (void)name;
+auto theOne = requires_.find(name);
+
     static const std::vector<std::string> kNone;
+
+    
+
+    // Return an empty vector if the node does not exist
+    if (theOne== requires_.end()) {
+
     return kNone;
+    }
+
+    return theOne->second;
 }
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
