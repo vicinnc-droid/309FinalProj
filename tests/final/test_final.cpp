@@ -181,15 +181,15 @@ TEST(graph_order_and_cycle_message) {
 // Example 8 (index): rank by number of distinct query words; ties go to the
 // smaller doc id.
 TEST(index_ranking_and_ties) {
-    SkillIndex ix;
-    ix.add(0, "format numbers");
-    ix.add(1, "csv report with table and numbers");
-    ix.add(2, "table format");
-    ix.add(3, "unrelated");
-    CHECK_EQ(ix.search("csv table numbers", 10), (std::vector<std::size_t>{1, 0, 2}));
-    CHECK_EQ(ix.search("format table", 1), (std::vector<std::size_t>{2}));
-    REQUIRE(ix.postings("numbers") != nullptr);
-    CHECK_EQ(*ix.postings("numbers"), (std::vector<std::size_t>{0, 1}));
+    SkillIndex theOffInd;
+    theOffInd.add(0, "format numbers");
+    theOffInd.add(1, "csv report with table and numbers");
+    theOffInd.add(2, "table format");
+    theOffInd.add(3, "unrelated");
+    CHECK_EQ(theOffInd.search("csv table numbers", 10), (std::vector<std::size_t>{1, 0, 2}));
+    CHECK_EQ(theOffInd.search("format table", 1), (std::vector<std::size_t>{2}));
+    REQUIRE(theOffInd.postings("numbers") != nullptr);
+    CHECK_EQ(*theOffInd.postings("numbers"), (std::vector<std::size_t>{0, 1}));
 }
 
 // =========================================================================
@@ -523,5 +523,328 @@ TEST(ctx_budget) {
 
 
 }
+
+//test number 20
+//allowed list testing
+TEST(pol_test1) {
+
+
+
+    AllowlistPolicy p({"puppy", "turtle", "horsey"});
+    CommandRequest theCom;
+
+    theCom.program = "puppy";
+    CHECK(p.evaluate(theCom).kind==Decision::Kind::Allow);
+
+    theCom.program = "horsey";
+    CHECK(p.evaluate(theCom).kind==Decision::Kind::Allow);
+
+//denied programs from list that were not allowed
+theCom.program = "whale";
+CHECK(p.evaluate(theCom).kind ==Decision::Kind::Deny);
+
+
+    theCom.program = "PUPPY";
+
+    CHECK(p.evaluate(theCom).kind == Decision::Kind::Deny);
+
+
+}
+// test number 21
+TEST(pol_test2) {
+    ArgumentPatternPolicy p({"chicken", "burger", ""});
+
+    CommandRequest theCom;
+    theCom.program = "pork";
+
+    theCom.args = {"-l"};
+
+
+
+    CHECK(p.evaluate(theCom).kind== Decision::Kind::Allow);  
+
+    //not allowed
+    theCom.program = "john";
+
+
+    theCom.args = {"chicken", "/"};
+
+    CHECK(p.evaluate(theCom).kind == Decision::Kind::Deny);
+
+    theCom.program = "yo";
+    theCom.args = {"hello burger"};
+
+   CHECK(p.evaluate(theCom).kind ==Decision::Kind::Deny);
+}
+//test number 22
+TEST(pol_test3) {
+    ConfirmPolicy p({"beans", "rice"});
+
+    CommandRequest theCom;
+
+     theCom.program = "beans";
+   CHECK(p.evaluate(theCom).kind == Decision::Kind::Ask);
+
+    theCom.program = "rice";
+
+    CHECK(p.evaluate(theCom).kind == Decision::Kind::Ask);
+
+    //not permitted
+    theCom.program = "tortilla";
+    CHECK(p.evaluate(theCom).kind == Decision::Kind::Allow);
+
+
+}
+//test number 23
+//chains that are nested
+TEST(pol_test4) {
+    PolicyChain theOutside;
+
+    CommandRequest theComm;
+    theComm.program = "ls";
+
+    //case for an empty chain
+    CHECK(theOutside.evaluate(theComm).kind == Decision::Kind::Deny);
+    auto theinny = std::make_unique<PolicyChain>();
+
+
+
+
+    REQUIRE(theinny->add(std::make_unique<FixedPolicy>(Decision::Kind::Deny, "inner_deny") ) );
+    REQUIRE(theOutside.add(std::make_unique<FixedPolicy>( Decision::Kind::Allow,"outer_allow")));
+    //check outside us being added
+    REQUIRE(theOutside.add(std::move(theinny)));
+
+
+    Decision theDecy = theOutside.evaluate(theComm);
+    //save deny policy
+    CHECK(theDecy.kind==Decision::Kind::Deny);
+
+
+    CHECK_EQ(theDecy.policy,std::string("inner_deny"));
+}
+//test number 24
+//graoh chain testing
+TEST(graph_test1) {
+
+    DepGraph theGragra;
+
+    for (const char* n : {"j", "k", "o", "z"}) {
+
+
+
+        theGragra.add_node(n);
+
+    }
+
+    theGragra.add_edge("j", "k");
+
+    theGragra.add_edge("k", "o");
+
+    std::vector<std::string> order;
+
+
+
+    std::string error; //there should be an error
+
+  REQUIRE(theGragra.order_from("j", &order, &error));
+
+    CHECK_EQ(order, (std::vector<std::string>{"o","k", "j"}));
+
+    theGragra.add_edge("z","o");
+
+    //alphabetical order
+    CHECK_EQ(theGragra.dependents("o"),(std::vector<std::string>{"k", "z","j"}));
+}
+//test number 25
+//looping
+TEST(graph_test2) {
+DepGraph theGragra;
+
+theGragra.add_node("g"); //add g
+
+theGragra.add_edge("g", "g");//add an edge
+
+
+
+std::vector<std::string> order;
+std::string error; //shiuld throw error
+
+CHECK(!theGragra.order_from("g", &order, &error));
+
+
+CHECK_EQ(error, std::string("cycle: g -> g"));
+
+
+
+
+}
+//test number 26
+TEST(graph_test3) {
+    DepGraph theGragra;
+//add all the edges and nodes
+    theGragra.add_node("a");
+    theGragra.add_node("k");
+    theGragra.add_node("z");
+    theGragra.add_edge("a", "k");
+    theGragra.add_edge("k", "z");
+    theGragra.add_edge("z", "a");
+
+    std::vector<std::string> order;
+
+
+    std::string error;//should throw an error
+
+    CHECK(!theGragra.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> k -> z -> a"));
+}
+//test number27
+TEST(graph_test4) {
+
+
+
+    DepGraph theGragra;
+
+    theGragra.add_node("s");
+    theGragra.add_edge("s", "z");
+
+
+
+    std::vector<std::string> order;
+
+
+    std::string error;
+    // z isnt found
+    CHECK(!theGragra.order_from("s",&order,&error));
+    CHECK_EQ(error, std::string("missing: z (required by s)"));// s requires z
+
+
+
+}
+//test number 28
+//duplicate words
+TEST(index_test1) {
+
+
+    SkillIndex theOffInd;
+
+    theOffInd.add(0,"dog dog dog cat");
+    theOffInd.add(1, "dog bird");
+theOffInd.add(2, "cat bird");
+
+
+    REQUIRE(theOffInd.postings("dog") != nullptr);
+
+    CHECK_EQ(*theOffInd.postings("dog"),
+        (std::vector<std::size_t>{0, 1}));
+
+    //score should not go up when duplicate words found
+    CHECK_EQ(theOffInd.search("dog dog cat", 3),(std::vector<std::size_t>{0, 1, 2}));
+
+
+
+    //check all of teh words
+    CHECK_EQ(theOffInd.word_count(), std::size_t{3});
+
+    CHECK(theOffInd.postings("fish") == nullptr );
+CHECK(theOffInd.search("fish", 10).empty());
+
+
+    CHECK(theOffInd.search("dog", 0).empty());
+
+    CHECK(theOffInd.search("",10).empty());
+
+
+
+
+
+}
+//test number 29
+//the performaces of the indexs
+TEST(index_test2) {
+    for (std::size_t n : {100, 1000, 5000}) {
+        SkillIndex ix;
+        std::vector<std::string> docs;
+
+        //create the docs
+        for (std::size_t id = 0; id < n; id++) {
+
+
+
+            std::string text = "animals!!!";
+
+
+            if (id%5== 0) {
+
+
+                text = text + " dog";
+
+
+            }
+
+            if (id%7 == 0) {
+
+                text = text + " cat";
+
+
+            }
+
+            docs.push_back(text);
+
+            ix.add(id, text);
+            
+        }
+
+        std::string query = "dog cat";
+        int repeats = 100;
+    std::vector<std::size_t> onCour;
+        std::vector<std::size_t> dexied;
+        
+
+        //try the index search
+        auto start = std::chrono::steady_clock::now();
+
+        for (int numy = 0; numy <repeats; numy++) {
+
+
+            dexied = ix.search(query, 10);
+
+        }
+
+        auto end = std::chrono::steady_clock::now();
+
+        double index_time= std::chrono::duration<double, std::milli>(end -start).count()/repeats;
+
+        //test the search 
+        start = std::chrono::steady_clock::now();
+
+        for (int i = 0; i < repeats; i++) {
+            
+            
+            onCour = linear_search(docs, query, 10);
+
+        }
+
+        end = std::chrono::steady_clock::now();
+
+        //create liner time to test functionality
+        double linear_time =  std::chrono::duration<double, std::milli>(end-start).count()/repeats;
+
+        
+        CHECK_EQ(dexied, onCour);//searches will have the same result
+
+        std::cout << "\nDocuments: " << n << "\n";
+
+        std::cout << "Index average: " << index_time << " ms\n";
+
+        std::cout << "Linear average: " << linear_time << " ms\n";
+
+
+
+    }
+
+
+}
+
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
